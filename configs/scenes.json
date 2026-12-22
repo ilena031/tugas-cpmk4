@@ -1,0 +1,86 @@
+{
+  "max_side": 1024,
+  "band": 10,
+  "levels": 5,
+  "feather_sigma": 2.0,
+  "harm_strength": 1.0,
+  "ablation_levels": [
+    2,
+    4,
+    6,
+    8
+  ],
+  "ablation_band": [
+    5,
+    10,
+    20,
+    40
+  ],
+  "_catatan": "Foto: data/raw/. Mask (putih=objek) di data/mask/IMG_xxxx.png, ukuran sama dengan foto asli setelah diputar sesuai EXIF (pakai scripts/export_for_mask.py). x,y,scale dalam piksel citra setelah diperkecil ke max_side; x/y boleh dihapus (default: tengah, menempel bawah). Mask: draf dari scripts/make_masks.sh (GrabCut), diperiksa manual. angle (derajat, + = berlawanan jarum jam) opsional.",
+  "scenes": [
+    {
+      "id": "s07_lego_acuan",
+      "_catatan": "FOTO ACUAN: lego dari 2032 (kain daun, redup) ditempel ke dinding kosong 2040, dibandingkan dengan 2039 (lego benar-benar di dinding itu). 2039 disejajarkan ke 2040 (align_reference). x,y,scale,angle dari 7 titik khas (mata, hidung, topi, ujung & dasar bulan), residual 4-9 px di badan, 15-40 px di ujung bulan karena sudut kamera beda (2032 agak dari atas, 2039 dari depan). Bagian bulan transparan -> calon kasus gagal.",
+      "fg": "data/raw/IMG_2032.HEIC",
+      "mask": "data/mask/IMG_2032.png",
+      "bg": "data/raw/IMG_2040.HEIC",
+      "reference": "data/raw/IMG_2039.HEIC",
+      "align_reference": true,
+      "x": 89,
+      "y": 198,
+      "scale": 0.906,
+      "angle": 1.86
+    },
+    {
+      "id": "s02_pompom_siang_ke_malam",
+      "_catatan": "tepi halus (bulu pompom) + beda cahaya: siang -> malam",
+      "fg": "data/raw/IMG_1915.HEIC",
+      "mask": "data/mask/IMG_1915.png",
+      "bg": "data/raw/IMG_1896.HEIC",
+      "scale": 0.5,
+      "_gt_crops_contoh": [
+        {
+          "gt": "data/gt_alpha/IMG_1915_crop1.png",
+          "box": [
+            "x",
+            "y",
+            200,
+            200
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s03_tanaman_siang_ke_malam",
+      "_catatan": "tepi halus (daun) + beda cahaya: siang -> malam",
+      "fg": "data/raw/IMG_1902.HEIC",
+      "mask": "data/mask/IMG_1902.png",
+      "bg": "data/raw/IMG_1896.HEIC",
+      "scale": 0.6
+    },
+    {
+      "id": "s04_pengharum_malam_ke_siang",
+      "_catatan": "beda cahaya: malam (lampu, kekuningan) -> siang",
+      "fg": "data/raw/IMG_1894.HEIC",
+      "mask": "data/mask/IMG_1894.png",
+      "bg": "data/raw/IMG_1905.HEIC",
+      "scale": 0.7
+    },
+    {
+      "id": "s05_jepit_malam_ke_siang",
+      "_catatan": "detail sayap berlubang, latar asal bermotif",
+      "fg": "data/raw/IMG_1890.HEIC",
+      "mask": "data/mask/IMG_1890.png",
+      "bg": "data/raw/IMG_1907.HEIC",
+      "scale": 0.6
+    },
+    {
+      "id": "s06_botol_transparan",
+      "_catatan": "calon kasus gagal: objek transparan melanggar asumsi alpha/color line",
+      "fg": "data/raw/IMG_1917.HEIC",
+      "mask": "data/mask/IMG_1917.png",
+      "bg": "data/raw/IMG_1896.HEIC",
+      "scale": 0.6
+    }
+  ]
+}

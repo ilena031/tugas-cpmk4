@@ -1,0 +1,10 @@
+numpy>=1.26
+opencv-python>=4.9
+pymatting>=1.1.12
+scikit-image>=0.22
+torch>=2.1
+torchvision>=0.16
+lpips>=0.1.4
+matplotlib>=3.8
+pandas>=2.1
+pillow-heif>=0.16
