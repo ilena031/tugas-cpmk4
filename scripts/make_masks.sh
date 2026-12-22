@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 PY=${PY:-python}
 # dengan foto latar kosong (framing sama) -> selisih warna jadi inisialisasi
-$PY scripts/draft_mask.py IMG_1915 --plate IMG_1916 --min-frac 0.01   # pompom
+$PY scripts/draft_mask.py IMG_1915 --plate IMG_1916 --min-frac 0.01 --hole-frac 0   # pompom: celah anyaman = latar
 $PY scripts/draft_mask.py IMG_1894 --plate IMG_1896 --min-frac 0.01   # pengharum
 # dinding polos (fitur terlalu sedikit untuk registrasi) / tanpa latar kosong -> kotak
 $PY scripts/draft_mask.py IMG_1902 --rect 345 218 350 475 --min-frac 0.01                   # tanaman

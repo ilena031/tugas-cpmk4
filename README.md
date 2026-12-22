@@ -74,6 +74,16 @@ Parameter yang bisa diubah: `--levels`, `--band`, `--feather`, `--strength`, `--
   tidak digeser, potret latar kosong lalu potret lagi dengan objek di tempatnya.
   Atur `x, y, scale` di config supaya posisi objek di komposit cocok dengan foto acuan.
 - Mask/trimap dibuat di resolusi foto asli. Trimap: hitam = latar, putih = objek, abu = unknown.
+- Mask = draf GrabCut dari `scripts/make_masks.sh`, diperiksa di `outputs/mask_check/`; trimap dibuat
+  sendiri dari mask oleh `trimap_from_mask` (erosi/dilasi, lebar `band`).
+- Alpha GT: crop 200x200 dari `scripts/make_crop.py`, dianotasi manual (`data/gt_alpha/`).
+
+## Survei subjektif
+
+`run_all.py` membuat `outputs/survey/form/Gambar_<n>.jpg` (4 versi A-D per adegan, urutan diacak dengan
+seed tetap; kunci di `KUNCI_jangan_dibagikan.csv`, jangan dibagikan). Form dibuat dengan
+`scripts/survey_form.gs` (Google Apps Script; petunjuk di kepala file). Jawaban diekspor sebagai CSV ke
+`data/survey/responses.csv`; `run_all.py` lalu menulis `outputs/tables/survey_votes.csv`.
 - Foto mengandung EXIF (termasuk GPS jika aktif), jadi repositori ini **private** dan
   hanya dibagikan ke dosen.
 
@@ -84,6 +94,23 @@ Tidak ada orang lain di foto. / Orang di foto `...` sudah memberi izin pada tang
 
 ## Daftar foto
 
-| File | Isi | Kondisi sulit | Frame NRP |
+Malam = 15 Des 2026 ±22.25 WIB (lampu kamar, kekuningan); siang = 16 Des 2026 ±11.50 WIB;
+22 Des 2026 ±11.51–12.01 WIB. Waktu dan GPS tercatat di EXIF (`python scripts/check_exif.py`).
+
+| File | Isi | Kondisi sulit / peran | Frame NRP |
 |---|---|---|---|
-| | | tepi halus / beda pencahayaan | |
+| IMG_1886 | Buku NLC (malam) | — | IMG_1887 |
+| IMG_1890 | Jepit rambut bersayap, kain kotak-kotak (malam) | detail berlubang, latar bermotif; FG s05, BG s02 | IMG_1889 |
+| IMG_1892 | Case earbuds, latar anyaman (malam) | latar bertekstur | IMG_1893 |
+| IMG_1894 / 1896 | Pengharum / latar kosong (malam) | beda pencahayaan: FG s04, BG s03 | IMG_1895 |
+| IMG_1898 | Kabel charger, latar biru (malam) | objek tipis | IMG_1899 |
+| IMG_1902 / 1905 | Tanaman artifisial / latar kosong (siang) | daun; FG s03, BG s04 | IMG_1904 |
+| IMG_1907 | Dinding kosong (siang) | tambahan, tidak dipakai di adegan | IMG_1904 (lokasi sama) |
+| IMG_1910 | Stik diffuser + remote (siang) | objek tipis | IMG_1909 |
+| IMG_1911 / 1912 | Sisir / latar kosong (siang) | gigi sisir tipis | IMG_1913 |
+| IMG_1915 / 1916 | Pompom berbulu + lanyard / latar kosong (siang) | **tepi halus (bulu)**; FG s02, GT alpha | IMG_1914 |
+| IMG_1917 / 1919 | Botol micellar transparan / latar kosong (siang) | transparan; FG s06 | IMG_1918 |
+| IMG_2030 / 2031 | Pompom di karpet / karpet kosong (22 Des) | 2031: BG s06 | _belum ada_ |
+| IMG_2032 | Lego, di atas kain daun, redup (22 Des) | FG s07 | _belum ada_ |
+| IMG_2033 / 2034, 2035 | Lego di meja putih / meja kosong (22 Des) | 2034: BG s05 | _belum ada_ |
+| IMG_2039 / 2040 | Lego di depan dinding / dinding kosong (22 Des) | **foto acuan** s07 | _belum ada_ |

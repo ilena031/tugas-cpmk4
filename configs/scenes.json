@@ -16,7 +16,7 @@
     20,
     40
   ],
-  "_catatan": "Foto: data/raw/. Mask (putih=objek) di data/mask/IMG_xxxx.png, ukuran sama dengan foto asli setelah diputar sesuai EXIF (pakai scripts/export_for_mask.py). x,y,scale dalam piksel citra setelah diperkecil ke max_side; x/y boleh dihapus (default: tengah, menempel bawah). Mask: draf dari scripts/make_masks.sh (GrabCut), diperiksa manual. angle (derajat, + = berlawanan jarum jam) opsional.",
+  "_catatan": "Foto: data/raw/. Mask (putih=objek) di data/mask/IMG_xxxx.png, ukuran sama dengan foto asli setelah diputar sesuai EXIF (pakai scripts/export_for_mask.py). x,y,scale dalam piksel citra setelah diperkecil ke max_side; x/y boleh dihapus (default: tengah, menempel bawah). Mask: draf dari scripts/make_masks.sh (GrabCut), diperiksa manual. angle (derajat, + = berlawanan jarum jam) opsional. Revisi 22 Des (setelah run pertama): latar s02/s05/s06 diganti supaya sudut kamera FG dan latar sama (dari atas vs dari depan); x,y,scale diatur supaya objek duduk di permukaan. Lihat LOGBOOK.",
   "scenes": [
     {
       "id": "s07_lego_acuan",
@@ -33,54 +33,84 @@
     },
     {
       "id": "s02_pompom_siang_ke_malam",
-      "_catatan": "tepi halus (bulu pompom) + beda cahaya: siang -> malam",
+      "_catatan": "tepi halus (bulu) + beda cahaya siang -> malam; FG dan latar sama-sama difoto dari atas; latar kain kotak-kotak (bertekstur), sebelah jepit",
       "fg": "data/raw/IMG_1915.HEIC",
       "mask": "data/mask/IMG_1915.png",
-      "bg": "data/raw/IMG_1896.HEIC",
-      "scale": 0.5,
-      "_gt_crops_contoh": [
+      "bg": "data/raw/IMG_1890.HEIC",
+      "scale": 0.58,
+      "gt_crops": [
         {
           "gt": "data/gt_alpha/IMG_1915_crop1.png",
           "box": [
-            "x",
-            "y",
+            1215,
+            1560,
             200,
             200
-          ]
+          ],
+          "_isi": "tepi kiri bulu pompom vs kain"
         }
-      ]
+      ],
+      "x": -70,
+      "y": 140
     },
     {
       "id": "s03_tanaman_siang_ke_malam",
-      "_catatan": "tepi halus (daun) + beda cahaya: siang -> malam",
+      "_catatan": "daun + beda cahaya siang -> malam (lampu kekuningan); dasar pot di lantai kardus (y~710), sama dengan posisi pengharum di IMG_1894",
       "fg": "data/raw/IMG_1902.HEIC",
       "mask": "data/mask/IMG_1902.png",
       "bg": "data/raw/IMG_1896.HEIC",
-      "scale": 0.6
+      "scale": 0.85,
+      "gt_crops": [
+        {
+          "gt": "data/gt_alpha/IMG_1902_crop1.png",
+          "box": [
+            2420,
+            1110,
+            200,
+            200
+          ],
+          "_isi": "ujung daun vs dinding"
+        }
+      ],
+      "x": 67,
+      "y": 129
     },
     {
       "id": "s04_pengharum_malam_ke_siang",
-      "_catatan": "beda cahaya: malam (lampu, kekuningan) -> siang",
+      "_catatan": "beda cahaya malam (lampu) -> siang; dasar objek di permukaan meja (y~683), sama dengan dasar pot di IMG_1902 (framing sama)",
       "fg": "data/raw/IMG_1894.HEIC",
       "mask": "data/mask/IMG_1894.png",
       "bg": "data/raw/IMG_1905.HEIC",
-      "scale": 0.7
+      "scale": 0.83,
+      "x": 89,
+      "y": 73
     },
     {
       "id": "s05_jepit_malam_ke_siang",
-      "_catatan": "detail sayap berlubang, latar asal bermotif",
+      "_catatan": "detail sayap berlubang; malam -> siang; FG dan latar sama-sama difoto dari atas (meja putih)",
       "fg": "data/raw/IMG_1890.HEIC",
       "mask": "data/mask/IMG_1890.png",
-      "bg": "data/raw/IMG_1907.HEIC",
-      "scale": 0.6
+      "bg": "data/raw/IMG_2034.HEIC",
+      "scale": 0.9,
+      "x": -153,
+      "y": -103
     },
     {
       "id": "s06_botol_transparan",
-      "_catatan": "calon kasus gagal: objek transparan melanggar asumsi alpha/color line",
+      "_catatan": "calon kasus gagal: botol transparan, meja putih asal terlihat menembus botol; ditempel ke karpet (dari atas)",
       "fg": "data/raw/IMG_1917.HEIC",
       "mask": "data/mask/IMG_1917.png",
-      "bg": "data/raw/IMG_1896.HEIC",
-      "scale": 0.6
+      "bg": "data/raw/IMG_2031.HEIC",
+      "scale": 0.65,
+      "x": 260,
+      "y": 398
     }
+  ],
+  "ablation_harm": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
   ]
 }

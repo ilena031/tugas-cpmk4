@@ -24,6 +24,7 @@ import random
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pandas as pd
 
@@ -169,6 +170,29 @@ def ablation_levels(cfg, cache):
                   "jumlah level pyramid", OUT / "figures" / "ablation_levels.png", "Ablation: level Laplacian")
 
 
+def ablation_harm(cfg, cache):
+    """Kekuatan harmonization 0..1 (0 = tanpa harmonization). Metrik vs foto acuan (adegan
+    ber-acuan) + strip gambar per adegan untuk penilaian kualitatif."""
+    xs, rows = cfg.get("ablation_harm", []), []
+    if not xs:
+        return
+    for sid, (F, A, bg, ref, V, _) in cache.items():
+        outs = [composite(F, A, bg, "laplacian", True, levels=cfg["levels"], harm_strength=k) for k in xs]
+        ry, rx = roi_box(A)
+        grid([o[ry, rx] for o in outs], [f"strength={k}" for k in xs], OUT / "scenes" / sid / "abl_harm.png")
+        if ref is None:
+            continue
+        for k, res in zip(xs, outs):
+            rows.append({"scene": sid, "strength": k, "PSNR": psnr(res[V], ref[V]), "SSIM": ssim(res[V], ref[V]),
+                         "LPIPS": lpips_dist(res[V], ref[V])})
+    if rows:
+        df = pd.DataFrame(rows)
+        df.to_csv(OUT / "tables" / "ablation_harm.csv", index=False)
+        m = df.groupby("strength").mean(numeric_only=True)
+        line_plot(xs, {k: m.loc[xs, k].tolist() for k in ("PSNR", "SSIM", "LPIPS")},
+                  "harm_strength", OUT / "figures" / "ablation_harm.png", "Ablation: kekuatan harmonization")
+
+
 def ablation_band(cfg, scenes):
     """Lebar band unknown trimap -> SAD/MSE. Butuh adegan dengan mask (bukan trimap tangan)."""
     xs, rows = cfg["ablation_band"], []
@@ -198,18 +222,52 @@ def ablation_band(cfg, scenes):
                   "lebar band unknown (px)", OUT / "figures" / "ablation_band.png", "Ablation: lebar trimap")
 
 
+def survey_sheet(imgs, side=640):
+    """Satu gambar 2x2 berlabel A-D (untuk Google Form: responden melihat keempatnya sekaligus)."""
+    tiles = []
+    for letter, im in zip("ABCD", imgs):
+        h, w = im.shape[:2]
+        s = side / max(h, w)
+        t = cv2.resize(im, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA)
+        pad = np.ones((side + 60, side, 3), np.float32)
+        y0, x0 = 60 + (side - t.shape[0]) // 2, (side - t.shape[1]) // 2
+        pad[y0:y0 + t.shape[0], x0:x0 + t.shape[1]] = t
+        cv2.putText(pad, letter, (side // 2 - 20, 48), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 0), 4)
+        tiles.append(pad)
+    gap = np.ones((side + 60, 20, 3), np.float32)
+    row = lambda a, b: np.hstack([a, gap, b])
+    return np.vstack([row(tiles[0], tiles[1]), np.ones((20, 2 * side + 20, 3), np.float32), row(tiles[2], tiles[3])])
+
+
 def make_survey(cache):
-    """Urutan acak per adegan; kunci disimpan terpisah. Responden memilih paling realistis."""
+    """Urutan acak per adegan; kunci disimpan terpisah. Responden memilih paling realistis.
+
+    survey/form/Gambar_<n>.jpg   -> diunggah ke Google Drive untuk scripts/survey_form.gs
+    survey/form_urutan.csv       -> nomor gambar <-> id adegan (boleh dibagikan, tanpa nama metode)
+    survey/KUNCI_jangan_dibagikan.csv -> huruf <-> varian
+    """
     d = OUT / "survey"
-    d.mkdir(parents=True, exist_ok=True)
-    key = []
-    for sid, (*_, results) in cache.items():
+    (d / "form").mkdir(parents=True, exist_ok=True)
+    key, order = [], []
+    for i, (sid, (F, A, *_, results)) in enumerate(cache.items(), 1):
         names = list(results)
         random.shuffle(names)
         for letter, n in zip("ABCD", names):
             write_rgb(d / f"{sid}_{letter}.png", results[n])
             key.append({"scene": sid, "option": letter, "variant": n})
+        # potong di sekitar objek (margin 50% ukuran objek) supaya tepi & warna bisa dinilai,
+        # tapi latar di sekitarnya tetap terlihat sebagai konteks
+        ys, xs = np.nonzero(A > 0.05)
+        m = int(0.5 * max(np.ptp(ys), np.ptp(xs)))
+        y0, y1 = max(ys.min() - m, 0), min(ys.max() + m, A.shape[0])
+        x0, x1 = max(xs.min() - m, 0), min(xs.max() + m, A.shape[1])
+        sheet = survey_sheet([results[n][y0:y1, x0:x1] for n in names])
+        cv2.imwrite(str(d / "form" / f"Gambar_{i}.jpg"),
+                    cv2.cvtColor((np.clip(sheet, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2BGR),
+                    [cv2.IMWRITE_JPEG_QUALITY, 92])
+        order.append({"gambar": i, "scene": sid})
     pd.DataFrame(key).to_csv(d / "KUNCI_jangan_dibagikan.csv", index=False)
+    pd.DataFrame(order).to_csv(d / "form_urutan.csv", index=False)
 
 
 def main():
@@ -241,8 +299,17 @@ def main():
     if rows_matte:
         pd.DataFrame(rows_matte).to_csv(OUT / "tables" / "matte.csv", index=False)
     ablation_levels(cfg, cache)
+    ablation_harm(cfg, cache)
     ablation_band(cfg, [s for s in scenes if s["id"] in cache])
     make_survey(cache)
+    resp = ROOT / "data" / "survey" / "responses.csv"
+    if resp.exists():
+        from src.survey import tally
+        table, n = tally(resp, OUT / "survey" / "form_urutan.csv", OUT / "survey" / "KUNCI_jangan_dibagikan.csv")
+        table.to_csv(OUT / "tables" / "survey_votes.csv")
+        print(f"\nSurvei ({n} responden):\n{table}")
+        if n < 5:
+            print("  [peringatan] tugas mensyaratkan >= 5 responden")
 
     df = pd.DataFrame(rows_m)
     cols = [c for c in df.columns if c.startswith(("psnr", "ssim", "lpips"))]
