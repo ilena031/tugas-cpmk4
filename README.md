@@ -20,7 +20,7 @@ masing-masing dengan dan tanpa harmonization Lab (mean + std per kanal).
 ```
 composite.py          CLI live demo: path foto + mask/trimap + latar sebagai argumen
 run_all.py            reproduksi semua tabel dan gambar ke outputs/
-demo_cpmk4.ipynb      notebook interaktif untuk live demo, visualisasi pyramid, & rekap hasil
+CPMK4_demo.ipynb      notebook mandiri untuk demo langsung (gaya CPMK3_demo.ipynb)
 configs/scenes.json   daftar adegan: fg, mask/trimap, bg, posisi, foto acuan, crop GT
 src/
   align.py            registrasi foto acuan ke latar kosong (SIFT + afin RANSAC)
