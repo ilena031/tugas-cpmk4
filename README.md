@@ -34,6 +34,8 @@ scripts/
   make_crop.py        potong crop 200x200 untuk anotasi alpha manual
   draft_mask.py       draf mask GrabCut (dari latar kosong atau kotak), untuk diperiksa manual
   make_masks.sh       perintah draft_mask untuk semua foreground di config
+  make_failure_cases.py  visualisasi + zoom 3 kasus gagal ke outputs/figures/
+  make_collage.py     kolase 10 foto objek + frame NRP ke outputs/figures/data_collage.png
 data/
   raw/                foto asli + frame NRP (EXIF utuh)
   mask/, trimap/      mask/trimap buatan sendiri (ukuran sama dengan foto asli)
@@ -89,8 +91,7 @@ seed tetap; kunci di `KUNCI_jangan_dibagikan.csv`, jangan dibagikan). Form dibua
 
 ## Pernyataan izin
 
-<!-- Isi jika ada orang lain di foto: nama/inisial, foto mana, izin diberikan tanggal berapa. -->
-Tidak ada orang lain di foto. / Orang di foto `...` sudah memberi izin pada tanggal `...`.
+Tidak ada orang lain di foto (semua foto hanya berisi benda/objek pribadi).
 
 ## Daftar foto
 
@@ -110,7 +111,7 @@ Malam = 15 Des 2026 Â±22.25 WIB (lampu kamar, kekuningan); siang = 16 Des 2026 Â
 | IMG_1911 / 1912 | Sisir / latar kosong (siang) | gigi sisir tipis | IMG_1913 |
 | IMG_1915 / 1916 | Pompom berbulu + lanyard / latar kosong (siang) | **tepi halus (bulu)**; FG s02, GT alpha | IMG_1914 |
 | IMG_1917 / 1919 | Botol micellar transparan / latar kosong (siang) | transparan; FG s06 | IMG_1918 |
-| IMG_2030 / 2031 | Pompom di karpet / karpet kosong (22 Des) | 2031: BG s06 | _belum ada_ |
-| IMG_2032 | Lego, di atas kain daun, redup (22 Des) | FG s07 | _belum ada_ |
-| IMG_2033 / 2034, 2035 | Lego di meja putih / meja kosong (22 Des) | 2034: BG s05 | _belum ada_ |
-| IMG_2039 / 2040 | Lego di depan dinding / dinding kosong (22 Des) | **foto acuan** s07 | _belum ada_ |
+| IMG_2030 / 2031 | Pompom di karpet / karpet kosong (22 Des) | 2031: BG s06 | Tidak ada (lupa dipotret pada sesi 22 Des; lokasi dan waktu tetap tercatat di EXIF) |
+| IMG_2032 | Lego, di atas kain daun, redup (22 Des) | FG s07 | Tidak ada (lupa dipotret pada sesi 22 Des; lokasi dan waktu tetap tercatat di EXIF) |
+| IMG_2033 / 2034, 2035 | Lego di meja putih / meja kosong (22 Des) | 2034: BG s05 | Tidak ada (lupa dipotret pada sesi 22 Des; lokasi dan waktu tetap tercatat di EXIF) |
+| IMG_2039 / 2040 | Lego di depan dinding / dinding kosong (22 Des) | **foto acuan** s07 | Tidak ada (lupa dipotret pada sesi 22 Des; lokasi dan waktu tetap tercatat di EXIF) |

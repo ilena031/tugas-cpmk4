@@ -130,23 +130,45 @@ def run_scene(s, cfg, rows_m, rows_lab):
     return F, A, bg, ref, V, results
 
 
+def matte_crop(s, cfg, box, band):
+    """Closed-form pada crop anotasi, di resolusi ASLI.
+
+    band di config bersatuan piksel resolusi kerja (max_side), jadi dikonversi ke resolusi
+    asli supaya lebar unknown-nya sama dengan yang dipakai di adegan. Matting dijalankan di
+    crop yang DIPERLUAS (pad >= band): trimap butuh piksel latar/objek pasti di sekitar
+    wilayah unknown; kalau hanya 200x200, band lebar bisa menutupi semua latar di crop.
+    Hasil dipotong kembali ke box untuk dibandingkan dengan GT.
+    """
+    x, y, w, h = box
+    full = read_rgb(p(s["fg"]))
+    H, W = full.shape[:2]
+    bf = max(1, round(band * max(H, W) / cfg["max_side"]))
+    tri_full = read_gray(p(s["trimap"])) if s.get("trimap") else None
+    mask_full = read_gray(p(s["mask"])) if s.get("mask") else None
+    pad = bf + 32
+    while True:   # perbesar konteks sampai trimap punya latar DAN objek pasti
+        x0, y0, x1, y1 = max(x - pad, 0), max(y - pad, 0), min(x + w + pad, W), min(y + h + pad, H)
+        cut = lambda m: None if m is None else m[y0:y1, x0:x1]
+        tri = make_trimap(cut(tri_full), cut(mask_full), bf)
+        whole = (x0, y0, x1, y1) == (0, 0, W, H)
+        if ((tri == 0).any() and (tri == 1).any()) or whole:
+            break
+        pad *= 2
+    alpha, _ = closed_form_matte(full[y0:y1, x0:x1], tri)
+    sy, sx = slice(y - y0, y - y0 + h), slice(x - x0, x - x0 + w)
+    return full[y:y + h, x:x + w], tri[sy, sx], alpha[sy, sx], bf
+
+
 def eval_gt_crops(s, cfg, rows):
-    """Matte vs anotasi manual. Dihitung di resolusi ASLI pada crop saja (closed-form
-    bersifat lokal, jadi crop cukup; dan resize akan merusak detail rambut)."""
+    """Matte vs anotasi manual (crop 200x200 resolusi asli; resize merusak detail bulu)."""
     for c in s.get("gt_crops", []):
         if not p(c["gt"]).exists():
             print(f"  [lewati crop] {c['gt']} belum dianotasi")
             continue
-        x, y, w, h = c["box"]
-        img = read_rgb(p(s["fg"]))[y:y + h, x:x + w]
         gt = read_gray(p(c["gt"]))
-        tri_full = read_gray(p(s["trimap"])) if s.get("trimap") else None
-        mask_full = read_gray(p(s["mask"])) if s.get("mask") else None
-        cut = lambda m: None if m is None else m[y:y + h, x:x + w]
-        tri = make_trimap(cut(tri_full), cut(mask_full), s.get("band", cfg["band"]))
-        alpha, _ = closed_form_matte(img, tri)
+        img, tri, alpha, bf = matte_crop(s, cfg, c["box"], s.get("band", cfg["band"]))
         sad, mse = matte_errors(alpha, gt, tri)
-        rows.append({"scene": s["id"], "crop": Path(c["gt"]).stem, "SAD_k": sad, "MSE": mse})
+        rows.append({"scene": s["id"], "crop": Path(c["gt"]).stem, "band_px_asli": bf, "SAD_k": sad, "MSE": mse})
         d = OUT / "scenes" / s["id"]
         grid([img, tri, alpha, gt, np.abs(alpha - gt)], ["crop", "trimap", "alpha", "GT", "|error|"],
              d / f"gtcrop_{Path(c['gt']).stem}.png")
@@ -202,13 +224,9 @@ def ablation_band(cfg, scenes):
         for c in s.get("gt_crops", []):
             if not p(c["gt"]).exists():
                 continue
-            x, y, w, h = c["box"]
-            img = read_rgb(p(s["fg"]))[y:y + h, x:x + w]
             gt = read_gray(p(c["gt"]))
-            mask = read_gray(p(s["mask"]))[y:y + h, x:x + w]
             for b in xs:
-                tri = make_trimap(None, mask, b)
-                alpha, _ = closed_form_matte(img, tri)
+                _, _, alpha, _ = matte_crop(s, cfg, c["box"], b)
                 # dievaluasi di SELURUH crop: SAD-unknown tidak adil antar band karena
                 # wilayah unknown-nya berbeda luas
                 d = alpha - gt
@@ -219,7 +237,7 @@ def ablation_band(cfg, scenes):
         df.to_csv(OUT / "tables" / "ablation_band.csv", index=False)
         m = df.groupby("band").mean(numeric_only=True)
         line_plot(xs, {k: m.loc[xs, k].tolist() for k in ("SAD_k", "MSE")},
-                  "lebar band unknown (px)", OUT / "figures" / "ablation_band.png", "Ablation: lebar trimap")
+                  "lebar band unknown (px, resolusi kerja)", OUT / "figures" / "ablation_band.png", "Ablation: lebar trimap")
 
 
 def survey_sheet(imgs, side=640):

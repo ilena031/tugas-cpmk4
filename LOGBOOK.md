@@ -33,3 +33,20 @@ Format: tanggal · yang dicoba · hasil singkat · keputusan berikutnya.
 - Hasil: tabel/gambar ada di outputs/ (python run_all.py).
 - Keputusan berikutnya: anotasi alpha GT, buat Google Form dari gambar survei baru, tulis kasus gagal.
 
+
+## 2026-12-23
+- Dicoba: anotasi alpha GT 2 crop (Photopea, kanvas 4x, diturunkan ke 200x200 dengan scripts/finish_gt.py).
+- Ditemukan: ablation_band crash ("Trimap did not contain background values") karena matting
+  hanya di crop 200x200 dan band (satuan px resolusi kerja) dipakai di resolusi asli.
+  -> matte_crop(): band dikonversi ke px asli (x3.94), matting di crop yang diperluas.
+- Ditemukan: draf mask pompom (selisih dengan latar kosong 1916) ikut memasukkan BAYANGAN objek
+  (bayangan tidak ada di latar kosong) -> trimap crop hampir semua "objek pasti", error GT jadi
+  rendah semu. Mask dibuat ulang: bobot selisih L 0.15 (--l-weight), ujung tali dikembalikan
+  dengan --fg-line, bayangan sela tali-bulu dibuang dengan --bg-poly (lihat scripts/make_masks.sh).
+- Hasil: outputs/tables/matte.csv dan ablation_band.csv diperbarui (python run_all.py).
+- Dicoba: melengkapi dokumen repositori (izin foto & keterangan frame NRP 22 Des di README.md,
+  deklarasi lengkap + 3 contoh kesalahan AI di AI_DECLARATION.md), membuat visualisasi 3 kasus gagal
+  + zoom (`scripts/make_failure_cases.py`) dan kolase 10 foto + frame NRP (`scripts/make_collage.py`),
+  serta memverifikasi EXIF (`scripts/check_exif.py`: 34 foto utuh) dan CLI live demo (`composite.py`).
+- Keputusan berikutnya: isi tabel Hipotesis vs. hasil di HIPOTESIS.md, commit & push ke repo private,
+  buat presentasi (.pptx/.pdf) dan video demo <= 8 menit.

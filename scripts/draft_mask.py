@@ -35,11 +35,15 @@ def find(name):
     return next(RAW.glob(f"{name}.*"))
 
 
-def init_from_plate(img, plate, hi, lo):
+def init_from_plate(img, plate, hi, lo, l_weight=1.0):
     plate, _, info = align_to(plate, img)
     print(f"  registrasi latar kosong: {info}")
     lab = lambda x: cv2.cvtColor(x, cv2.COLOR_RGB2LAB)
-    d = np.linalg.norm(lab(img) - lab(plate), axis=2)      # Delta E kasar
+    diff = lab(img) - lab(plate)
+    # bayangan yang dijatuhkan objek (tidak ada di latar kosong) terutama menurunkan L,
+    # warna a,b nyaris tetap -> l_weight < 1 supaya bayangan tidak dianggap objek
+    diff[..., 0] *= l_weight
+    d = np.linalg.norm(diff, axis=2)                          # Delta E kasar
     d = cv2.GaussianBlur(d, (0, 0), 1.5)
     m = np.full(d.shape, cv2.GC_PR_BGD, np.uint8)
     m[d > hi] = cv2.GC_PR_FGD
@@ -76,11 +80,14 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--plate")
     g.add_argument("--rect", type=int, nargs=4)
+    ap.add_argument("--fg-line", type=float, nargs="+", default=None,
+                    help="koreksi: polyline x y x y ... (resolusi kerja) di atas bagian objek yang terlewat")
     ap.add_argument("--bg-poly", type=float, nargs="+", default=None,
                     help="x1 y1 x2 y2 ...: poligon yang DIPAKSA latar (koreksi manual)")
     ap.add_argument("--work", type=int, default=1024, help="resolusi kerja GrabCut")
     ap.add_argument("--hi", type=float, default=18, help="Delta E -> mungkin objek")
     ap.add_argument("--lo", type=float, default=6, help="Delta E -> pasti latar")
+    ap.add_argument("--l-weight", type=float, default=1.0, help="bobot selisih kecerahan L (<1: abaikan bayangan)")
     ap.add_argument("--hole-frac", type=float, default=0.003, help="isi lubang lebih kecil dari ini")
     ap.add_argument("--min-frac", type=float, default=0.002, help="buang komponen lebih kecil dari ini")
     a = ap.parse_args()
@@ -93,7 +100,7 @@ def main():
 
     if a.plate:
         plate = cv2.resize(read_rgb(find(a.plate)), img.shape[1::-1], interpolation=cv2.INTER_AREA)
-        gc = init_from_plate(img, plate, a.hi, a.lo)
+        gc = init_from_plate(img, plate, a.hi, a.lo, a.l_weight)
         mode = cv2.GC_INIT_WITH_MASK
         rect = None
     else:
@@ -103,6 +110,11 @@ def main():
     bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     bgr = cv2.cvtColor(img8, cv2.COLOR_RGB2BGR)
     cv2.grabCut(bgr, gc, rect, bgd, fgd, 8, mode)
+    if a.fg_line:
+        # koreksi: bagian objek yang terlewat -> coretan pasti-objek, ulangi GrabCut
+        line = np.int32(np.array(a.fg_line).reshape(-1, 2))
+        cv2.polylines(gc, [line], False, cv2.GC_FGD, thickness=5)
+        cv2.grabCut(bgr, gc, None, bgd, fgd, 4, cv2.GC_INIT_WITH_MASK)
     if a.bg_poly:
         # koreksi: wilayah yang jelas latar tapi ikut terambil -> paksa latar, ulangi GrabCut
         poly = np.int32(np.array(a.bg_poly).reshape(-1, 2))
